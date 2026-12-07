@@ -296,7 +296,7 @@ namespace LOGIYGames.SurvivalBuilding
                 var current = queue.Dequeue();
                 foreach (var dependent in current.Definition.GetDependents(current.Key, grid))
                 {
-                    if (dependent == null || dependent.Grid != grid)
+                    if (dependent == null || dependent.Definition == null || dependent.Grid != grid)
                         continue;
 
                     // Custom definitions may return stale or foreign references. Only registered pieces
