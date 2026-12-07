@@ -10,6 +10,8 @@
 - Hardened structural-support traversal against stale and foreign references returned by custom piece definitions.
 - Preflighted custom piece footprints before replacing existing pieces and isolated initialization failures from event notifications.
 - Made material cycling skip unassigned catalog entries and treat a zero direction as a no-op.
+- Moved marker/world target raycasting into `BuildPlanner.TryTick(Ray, Vector3)` and exposed raycast settings in the planner Inspector.
+- Simplified the sample controller to forward camera rays and player input without implementing physics-query details.
 - Expanded setup, public API, custom-piece and marker-raycast documentation.
 
 ## 1.1.0 — Unity 6000.6.4f1
