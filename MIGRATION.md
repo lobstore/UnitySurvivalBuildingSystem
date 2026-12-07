@@ -70,6 +70,7 @@ The sample `ExampleBuildController` no longer performs physics queries. Replace 
 ```csharp
 Ray ray = camera.ScreenPointToRay(cursorPosition);
 planner.TryTick(ray, camera.transform.position);
+planner.SetPieceByHotkey(0); // optional catalog-backed selection
 ```
 
 Move `MaxDistance`, `RaycastLayers` and marker-surface tolerance settings from the controller to the corresponding `BuildPlanner` inspector fields: `RaycastDistance`, `RaycastLayers` and `MarkerSurfaceTolerance`. This removes the need for integrations to understand marker trigger colliders or the order of physics queries.
