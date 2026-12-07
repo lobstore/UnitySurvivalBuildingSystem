@@ -99,4 +99,5 @@ namespace LOGIYGames.SurvivalBuilding
 
             Rotations[piece] = value & 3;
         }
-    }}
+    }
+}
