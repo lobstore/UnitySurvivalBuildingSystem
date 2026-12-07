@@ -52,7 +52,6 @@ Starter marker prefabs use trigger colliders. The sample controller queries them
 - Base floors depend on the pillar only while all four foundation tiles remain present. Removing one of those foundation floors is blocked while the pillar is attached.
 - Upper floors depend on the pillar in the support graph, so pillar removal and collapse prevention use the same support checks as walls.
 
-
 ## Runtime source organization
 
 The `BuildGrid` component remains in `Runtime/BuildGrid.cs`. Related value types now live in `Runtime/GridPrimitives.cs`, while placement context/result contracts and related enums live in `Runtime/PlacementData.cs`. These are source-file moves only: public type names, namespaces and assembly references are unchanged. Existing projects do not need to change their scripts or serialized references.
