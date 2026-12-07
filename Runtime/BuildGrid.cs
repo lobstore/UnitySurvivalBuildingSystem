@@ -262,12 +262,12 @@ namespace LOGIYGames.SurvivalBuilding
             while (queue.Count > 0)
             {
                 var currentKey = queue.Dequeue();
-                if (!Occupied.TryGetValue(currentKey, out var current) || current == null)
+                if (!Occupied.TryGetValue(currentKey, out var current) || current == null || current.Definition == null)
                     continue;
 
                 foreach (var dependent in current.Definition.GetDependents(currentKey, this))
                 {
-                    if (dependent == null || dependent.Key == removedKey || dependent.Grid != this)
+                    if (dependent == null || dependent.Definition == null || dependent.Key == removedKey || dependent.Grid != this)
                         continue;
 
                     // Ignore stale or foreign references returned by custom definition code.
