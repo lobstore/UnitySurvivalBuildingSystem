@@ -112,32 +112,36 @@ namespace LOGIYGames.SurvivalBuilding
 
             var grid = placement.TargetGrid;
             var createdGrid = grid == null;
-            if (createdGrid)
-                grid = CreateGrid(placement.Position, placement.Rotation);
-
             var replaced = new HashSet<BuildPiece>();
 
             // Gather first, then remove: a multi-slot piece can be encountered through several slots.
-            foreach (var slot in slots)
+            // No grid exists yet for a first placement, so there can be no replacements to resolve.
+            if (!createdGrid)
             {
-                if (!grid.SlotIndex.TryGetValue(slot, out var ownerKey))
-                    continue;
+                foreach (var slot in slots)
+                {
+                    if (!grid.SlotIndex.TryGetValue(slot, out var ownerKey))
+                        continue;
 
-                if (!grid.Occupied.TryGetValue(ownerKey, out var existing) || existing == null)
-                    throw new InvalidOperationException($"Grid slot '{slot}' points to a missing piece '{ownerKey}'.");
-                if (existing.Grid != grid)
-                    throw new InvalidOperationException($"Grid slot '{slot}' points to a piece owned by another grid.");
+                    if (!grid.Occupied.TryGetValue(ownerKey, out var existing) || existing == null)
+                        throw new InvalidOperationException($"Grid slot '{slot}' points to a missing piece '{ownerKey}'.");
+                    if (existing.Grid != grid)
+                        throw new InvalidOperationException($"Grid slot '{slot}' points to a piece owned by another grid.");
 
-                replaced.Add(existing);
+                    replaced.Add(existing);
+                }
+
+                // A custom definition may reserve no slots; still replace a colliding logical key safely.
+                if (grid.Occupied.TryGetValue(placement.Key, out var sameKeyPiece))
+                {
+                    if (sameKeyPiece == null || sameKeyPiece.Grid != grid)
+                        throw new InvalidOperationException($"Grid key '{placement.Key}' points to an invalid piece.");
+                    replaced.Add(sameKeyPiece);
+                }
             }
 
-            // A custom definition may reserve no slots; still replace a colliding logical key safely.
-            if (grid.Occupied.TryGetValue(placement.Key, out var sameKeyPiece))
-            {
-                if (sameKeyPiece == null || sameKeyPiece.Grid != grid)
-                    throw new InvalidOperationException($"Grid key '{placement.Key}' points to an invalid piece.");
-                replaced.Add(sameKeyPiece);
-            }
+            if (createdGrid)
+                grid = CreateGrid(placement.Position, placement.Rotation);
 
             GameObject instance = null;
             BuildPiece piece;
@@ -175,10 +179,6 @@ namespace LOGIYGames.SurvivalBuilding
 
                 throw;
             }
-
-            Events?.RaisePlaced(definition, material, placement.Position);
-            OnChanged?.Invoke();
-            return piece;
 
             Events?.RaisePlaced(definition, material, placement.Position);
             OnChanged?.Invoke();
