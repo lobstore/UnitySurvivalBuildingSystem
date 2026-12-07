@@ -11,7 +11,7 @@ GameObject:
   - component: {fileID: 6997845905367710310}
   - component: {fileID: 9070416461802414013}
   - component: {fileID: 666070188517481989}
-  - component: {fileID: 5067718905791939202}
+  - component: {fileID: 9187848134995864092}
   m_Layer: 0
   m_Name: Floor
   m_TagString: Untagged
@@ -91,7 +91,7 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!65 &5067718905791939202
+--- !u!65 &9187848134995864092
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

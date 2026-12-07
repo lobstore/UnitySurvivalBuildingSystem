@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: da233bd42cee6154cb8d1b95f64399c4, type: 3}
+  m_Name: New Stair Piece
+  m_EditorClassIdentifier: Assembly-CSharp::LOGIYGames.SurvivalBuilding.StairPiece
+  PieceId: 1
+  DisplayName: Stair
+  SurfaceRequirementText: "\u0421\u044E\u0434\u0430 \u043D\u0435\u043B\u044C\u0437\u044F \u043F\u043E\u0441\u0442\u0430\u0432\u0438\u0442\u044C"
+  MarkerPrefab: {fileID: 4797957524214640337, guid: ae53c50f5667f124e93025705f67798e, type: 3}
+  Variants:
+  - Material: {fileID: 11400000, guid: 2c33e044efc059145ab180ea82c48ed8, type: 2}
+    Prefab: {fileID: 8100997956773420605, guid: 03ed02b8eb215684e98bd135da48bf08, type: 3}
+    GhostPrefab: {fileID: 4100033078780010992, guid: 40f8246b5a78c5b4893d491f4438199d, type: 3}

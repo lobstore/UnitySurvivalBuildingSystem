@@ -13,9 +13,9 @@ GameObject:
   - component: {fileID: 3493596378116963924}
   - component: {fileID: 3798360273586248853}
   - component: {fileID: 4178568482652744336}
-  - component: {fileID: 6448477343867444404}
+  - component: {fileID: -3110707508443946805}
   m_Layer: 0
-  m_Name: Stairs
+  m_Name: Stair
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
@@ -2543,7 +2543,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: f502e3c505ee2304dbfbb607deaf8eaf, type: 2}
+  - {fileID: 239378781582670930, guid: 446648e11dc37c4458f9af0b19ebb9d1, type: 3}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -2575,7 +2575,7 @@ MeshFilter:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 9057859982162956172}
   m_Mesh: {fileID: 0}
---- !u!64 &6448477343867444404
+--- !u!64 &-3110707508443946805
 MeshCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

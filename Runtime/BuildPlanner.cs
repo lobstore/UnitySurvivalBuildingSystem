@@ -1,12 +1,13 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace LOGIYGames.SurvivalBuilding
 {
     /// <summary>
-    /// Coordinates the placement preview, player selection and destruction workflow.
-    /// Input devices should call this class rather than manipulating grids directly.
+    /// Coordinates placement previews, target selection and destruction.
+    /// Input adapters should call TryTick with a world-space ray instead of querying building markers directly.
     /// </summary>
     [RequireComponent(typeof(BuildService))]
     [RequireComponent(typeof(GhostView))]
@@ -49,6 +50,16 @@ namespace LOGIYGames.SurvivalBuilding
         /// <summary>Raised whenever the enabled state changes.</summary>
         public event Action<bool> EnabledChanged;
 
+        [Header("Raycast")]
+        [Tooltip("Maximum distance used to find a building target.")]
+        [Min(0f)] public float RaycastDistance = 12f;
+
+        [Tooltip("Layers used to detect solid surfaces. Placement markers are queried separately.")]
+        public LayerMask RaycastLayers = ~0;
+
+        [Tooltip("Allows a marker trigger to be selected when it slightly overlaps its supporting surface.")]
+        [Min(0f)] public float MarkerSurfaceTolerance = 0.35f;
+
         [Header("Tuning")]
         [Min(0f)] public float FirstRotStep = 90f;
         [Min(0f)] public float GridAdoptionRadius = 3f;
@@ -76,6 +87,8 @@ namespace LOGIYGames.SurvivalBuilding
         public BuildGrid LastTargetGrid { get; private set; }
 
         private BuildPiece _destroyTarget;
+
+        private readonly BuildTargetRaycaster _targetRaycaster = new();
 
         private void Reset()
         {
@@ -138,6 +151,45 @@ namespace LOGIYGames.SurvivalBuilding
             }
 
             EnabledChanged?.Invoke(isEnabled);
+        }
+
+        /// <summary>
+        /// Finds the building target along a ray, then updates the placement or destruction preview.
+        /// Marker triggers are prioritized over their supporting surface when the two hits overlap.
+        /// </summary>
+        /// <param name="ray">World-space ray from the player's cursor or crosshair. Its origin is used as the observer position.</param>
+        /// <returns>True when a marker or solid surface was found within <see cref="RaycastDistance"/>.</returns>
+        public bool TryTick(Ray ray)
+        {
+            if (!Enabled)
+            {
+                Ghost?.Hide();
+                return false;
+            }
+
+            if (!TryGetBuildHit(ray, out var hit))
+            {
+                ClearPreview();
+                return false;
+            }
+
+            // The ray already contains the camera/observer origin. Do not require integrations
+            // to pass the same position as a separate argument.
+            Tick(hit, ray.origin);
+            return true;
+        }
+
+        /// <summary>Finds a building target using the current planner raycast settings.</summary>
+        private bool TryGetBuildHit(Ray ray, out RaycastHit hit)
+        {
+            var physicsScene = gameObject.scene.GetPhysicsScene();
+            return _targetRaycaster.TryGetHit(
+                physicsScene,
+                ray,
+                RaycastDistance,
+                RaycastLayers,
+                MarkerSurfaceTolerance,
+                out hit);
         }
 
         /// <summary>
@@ -377,6 +429,18 @@ namespace LOGIYGames.SurvivalBuilding
             return true;
         }
 
+        /// <summary>Selects a piece by its zero-based catalog hotkey index.</summary>
+        /// <param name="index">Zero-based index in <see cref="BuildCatalog.Pieces"/>.</param>
+        /// <returns>True when the catalog contains a non-null piece at that index.</returns>
+        public bool SetPieceByHotkey(int index)
+        {
+            if (!Enabled || Catalog == null || !Catalog.TryGetHotkey(index, out var piece))
+                return false;
+
+            SetPiece(piece);
+            return true;
+        }
+
         /// <summary>Selects a new piece definition.</summary>
         /// <param name="next">Definition to select.</param>
         public void SetPiece(PieceDefinition next)
@@ -407,16 +471,35 @@ namespace LOGIYGames.SurvivalBuilding
         /// <param name="direction">Positive to move forward, negative to move backward.</param>
         public void NextMaterial(int direction)
         {
-            if (!Enabled || Catalog == null || Catalog.Materials == null || Catalog.Materials.Count == 0)
+            if (!Enabled || direction == 0 || Catalog == null
+                || Catalog.Materials == null || Catalog.Materials.Count == 0)
+            {
                 return;
+            }
 
-            var index = Catalog.Materials.IndexOf(CurrentMaterial);
-            if (index < 0)
-                index = 0;
+            var materials = Catalog.Materials;
+            var count = materials.Count;
+            var step = direction > 0 ? 1 : -1;
+            var currentIndex = materials.IndexOf(CurrentMaterial);
 
-            var count = Catalog.Materials.Count;
-            index = ((index + direction) % count + count) % count;
-            SetMaterial(Catalog.Materials[index]);
+            // Start immediately before/after the list when the current material is not in the catalog.
+            if (currentIndex < 0)
+                currentIndex = step > 0 ? -1 : 0;
+
+            // Skip empty entries so a partially configured catalog never clears the selection.
+            for (var offset = 1; offset <= count; offset++)
+            {
+                var index = (currentIndex + step * offset) % count;
+                if (index < 0)
+                    index += count;
+
+                var material = materials[index];
+                if (material == null)
+                    continue;
+
+                SetMaterial(material);
+                return;
+            }
         }
 
         /// <summary>Validates a placement against colliders and the occupied columns of other grids.</summary>

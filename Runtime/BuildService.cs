@@ -92,28 +92,97 @@ namespace LOGIYGames.SurvivalBuilding
             if (!placement.Show || !placement.Valid || placement.Prefab == null)
                 throw new ArgumentException("Only a visible, valid placement with a prefab can be committed.", nameof(placement));
 
+            if (placement.Key.PieceId != definition.PieceId)
+                throw new ArgumentException("The placement key does not belong to the supplied piece definition.", nameof(placement));
+
+            // Resolve and validate the piece footprint before creating grids or replacing existing pieces.
+            var definitionSlots = definition.GetSlots(placement.Key);
+            if (definitionSlots == null)
+                throw new ArgumentException("The piece definition returned no slot collection.", nameof(definition));
+
+            var slots = new List<Slot>(definitionSlots);
+            var uniqueSlots = new HashSet<Slot>(slots);
+            if (uniqueSlots.Count != slots.Count)
+                throw new ArgumentException("The piece definition returned duplicate occupied slots.", nameof(definition));
+
+            var definitionColumns = definition.GetOccupiedColumns(placement.Key);
+            if (definitionColumns == null)
+                throw new ArgumentException("The piece definition returned no occupied-column collection.", nameof(definition));
+            var columns = new List<Vector2Int>(definitionColumns);
+
             var grid = placement.TargetGrid;
             var createdGrid = grid == null;
-            if (createdGrid)
-                grid = CreateGrid(placement.Position, placement.Rotation);
-
-            var slots = new List<Slot>(definition.GetSlots(placement.Key));
             var replaced = new HashSet<BuildPiece>();
 
             // Gather first, then remove: a multi-slot piece can be encountered through several slots.
-            foreach (var slot in slots)
+            // No grid exists yet for a first placement, so there can be no replacements to resolve.
+            if (!createdGrid)
             {
-                if (grid.TryGetPieceAtSlot(slot, out var existing) && existing != null)
+                foreach (var slot in slots)
+                {
+                    if (!grid.SlotIndex.TryGetValue(slot, out var ownerKey))
+                        continue;
+
+                    if (!grid.Occupied.TryGetValue(ownerKey, out var existing) || existing == null)
+                        throw new InvalidOperationException($"Grid slot '{slot}' points to a missing piece '{ownerKey}'.");
+                    if (existing.Grid != grid)
+                        throw new InvalidOperationException($"Grid slot '{slot}' points to a piece owned by another grid.");
+
                     replaced.Add(existing);
+                }
+
+                // A custom definition may reserve no slots; still replace a colliding logical key safely.
+                if (grid.Occupied.TryGetValue(placement.Key, out var sameKeyPiece))
+                {
+                    if (sameKeyPiece == null || sameKeyPiece.Grid != grid)
+                        throw new InvalidOperationException($"Grid key '{placement.Key}' points to an invalid piece.");
+                    replaced.Add(sameKeyPiece);
+                }
+            }
+
+            if (createdGrid)
+                grid = CreateGrid(placement.Position, placement.Rotation);
+
+            GameObject instance = null;
+            BuildPiece piece;
+            try
+            {
+                // Instantiate before removing replacements so prefab/initialization failures do not
+                // destroy a valid existing building piece.
+                instance = Instantiate(placement.Prefab, placement.Position, placement.Rotation, grid.transform);
+                piece = instance.GetOrAddComponent<BuildPiece>();
+                piece.Init(placement.Key, grid, definition, material);
+            }
+            catch
+            {
+                if (instance != null)
+                    Destroy(instance);
+
+                if (createdGrid && grid != null && !grid.HasCells)
+                    CleanupGridIfEmpty(grid);
+
+                throw;
             }
 
             foreach (var existing in replaced)
-                RemoveInternal(existing, cleanupGrid: false, notifyChanged: false);
+                RemoveInternal(existing, cleanupGrid: false, notifyChanged: false, notifyRemoved: false);
 
-            var instance = Instantiate(placement.Prefab, placement.Position, placement.Rotation, grid.transform);
-            var piece = instance.GetOrAddComponent<BuildPiece>();
-            piece.Init(placement.Key, grid, definition, material);
-            grid.Register(placement.Key, piece, slots);
+            try
+            {
+                grid.Register(placement.Key, piece, slots, columns);
+            }
+            catch
+            {
+                Destroy(instance);
+                if (grid != null && !grid.HasCells)
+                    CleanupGridIfEmpty(grid);
+
+                throw;
+            }
+
+            // Publish removal events only after the replacement is fully registered.
+            foreach (var existing in replaced)
+                Events?.RaiseRemoved(existing);
 
             Events?.RaisePlaced(definition, material, placement.Position);
             OnChanged?.Invoke();
@@ -168,7 +237,7 @@ namespace LOGIYGames.SurvivalBuilding
         /// <param name="piece">The piece to unregister and destroy.</param>
         /// <param name="cleanupGrid">Whether to destroy the grid if it becomes empty.</param>
         /// <param name="notifyChanged">Whether to raise the service change event.</param>
-        private void RemoveInternal(BuildPiece piece, bool cleanupGrid, bool notifyChanged)
+        private void RemoveInternal(BuildPiece piece, bool cleanupGrid, bool notifyChanged, bool notifyRemoved = true)
         {
             if (piece == null || piece.Grid == null)
                 return;
@@ -181,7 +250,8 @@ namespace LOGIYGames.SurvivalBuilding
             if (cleanupGrid)
                 CleanupGridIfEmpty(grid);
 
-            Events?.RaiseRemoved(piece);
+            if (notifyRemoved)
+                Events?.RaiseRemoved(piece);
             if (notifyChanged)
                 OnChanged?.Invoke();
         }
@@ -207,8 +277,12 @@ namespace LOGIYGames.SurvivalBuilding
 
             foreach (var piece in grid.Occupied.Values)
             {
-                if (piece == null || piece.Definition == null)
+                if (piece == null || piece.Definition == null
+                    || piece.Grid != grid || !grid.Occupied.TryGetValue(piece.Key, out var registered)
+                    || registered != piece)
+                {
                     continue;
+                }
 
                 if (piece.Definition.IsSupportAnchor(piece.Key, grid))
                 {
@@ -222,8 +296,17 @@ namespace LOGIYGames.SurvivalBuilding
                 var current = queue.Dequeue();
                 foreach (var dependent in current.Definition.GetDependents(current.Key, grid))
                 {
-                    if (dependent != null && supported.Add(dependent))
+                    if (dependent == null || dependent.Definition == null || dependent.Grid != grid)
+                        continue;
+
+                    // Custom definitions may return stale or foreign references. Only registered pieces
+                    // are allowed to extend the support graph.
+                    if (grid.Occupied.TryGetValue(dependent.Key, out var registered)
+                        && registered == dependent
+                        && supported.Add(dependent))
+                    {
                         queue.Enqueue(dependent);
+                    }
                 }
             }
 
