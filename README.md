@@ -33,7 +33,7 @@ The core assembly does not depend on sample piece types or presentation componen
 3. Add the supplied piece definitions to **Pieces**, in the order you want to use for number-key selection. Add the material assets to **Materials**; the first non-null entry is the default material.
 4. Add `BuildPlanner` to a scene GameObject. Unity adds its required `BuildService`, `GhostView`, `MarkerManager`, and `BuildEvents` components automatically.
 5. Assign the catalog to `BuildPlanner.Catalog`. Configure `RaycastDistance`, `RaycastLayers`, `MarkerSurfaceTolerance`, blocker layers, and the piece-specific settings on the supplied ScriptableObjects.
-6. Add the sample `ExampleBuildController` and assign its camera, planner and catalog. The controller uses Unity's legacy `UnityEngine.Input` API; it does not need its own raycast or marker settings.
+6. Add the sample `ExampleBuildController` and assign its camera and planner. The controller uses Unity's legacy `UnityEngine.Input` API; it does not need its own catalog, raycast or marker settings.
 
 The sample controller is optional. A project using the Input System package or a custom input solution can implement its own controller against the planner API.
 
@@ -71,6 +71,7 @@ Useful public operations:
 | Operation | Purpose |
 | --- | --- |
 | `SetPiece(PieceDefinition)` | Select a building piece |
+| `SetPieceByHotkey(int index)` | Select a piece from the planner catalog by index |
 | `SetMaterial(MaterialDefinition)` | Select a material |
 | `NextMaterial(int direction)` | Cycle through configured materials |
 | `StepOrientation(int direction)` | Rotate the current piece |
