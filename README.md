@@ -2,34 +2,114 @@
 
 A modular, grid-based building system for Unity 6. The package separates reusable building mechanics from optional starter content and sample implementations.
 
+## Requirements
+
+- Unity Editor **6000.6** (Unity 6.6).
+- A physics setup with colliders on build surfaces and building prefabs.
+- A camera or other observer that supplies the placement raycast.
+
+## Install
+
+Install the package through **Window → Package Management → Package Manager → + → Add package from git URL**:
+
+```text
+https://github.com/lobstore/UnitySurvivalBuildingSystem.git
+```
+
+After installation, select **LOGIYGames SurvivalBuilding** in Package Manager and import the **Starter Pack** sample. The sample contains example floor, wall, stair, doorway and pillar definitions, prefabs, materials, UI, and a legacy-input controller.
+
 ## Package layout
 
-- `Runtime/` — the core API and reusable building mechanics: grids, placement planning, piece/material contracts, build services, marker handling, and system events.
-- `Samples~/Scripts/` — optional sample implementations: floor, wall, stair and doorway definitions, a legacy-input controller, sample HUD/hint views, localized sample messages, and audio feedback.
+- `Runtime/` — reusable grid, placement data, piece/material contracts, planner, build service, marker handling, ghost preview, and event hub.
+- `Samples~/Scripts/` — optional concrete piece definitions, legacy-input controller, UI and audio feedback.
 - `Samples~/Data/`, `Samples~/Prefabs/`, `Samples~/Materials/` — sample ScriptableObject assets, prefabs and materials.
 
-The sample scripts compile in the separate `LOGIYGames.SurvivalBuilding.Samples` assembly, which references the core assembly. Core does not reference the sample assembly or any of its concrete piece types or presentation components.
+The core assembly does not depend on sample piece types or presentation components. You can import the core package without importing the Starter Pack.
 
-## Importing the Starter Pack
+## Quick setup
 
-In Unity Package Manager, select **LOGIYGames SurvivalBuilding** and import the **Starter Pack** sample. The sample includes the scripts and assets used by the supplied prefabs.
+1. Import the **Starter Pack** sample from Package Manager.
+2. Create a catalog with **Assets → Create → Building → Catalog**.
+3. Add the supplied piece definitions to **Pieces**, in the order you want to use for number-key selection. Add the material assets to **Materials**; the first non-null entry is the default material.
+4. Add `BuildPlanner` to a scene GameObject. Unity adds its required `BuildService`, `GhostView`, `MarkerManager`, and `BuildEvents` components automatically.
+5. Assign the catalog to `BuildPlanner.Catalog`. Set the planner's blocker layers and the piece-specific settings on the supplied ScriptableObjects.
+6. Add the sample `ExampleBuildController`, assign its camera, planner and catalog, then configure the ground/world layers. The sample uses Unity's legacy `UnityEngine.Input` API.
 
-The example controller uses Unity's legacy `UnityEngine.Input` API. Projects using a different input backend can replace it with their own controller and call the public `BuildPlanner` API.
+The sample controller is optional. A project using the Input System package or a custom input solution can implement its own controller against the planner API.
 
-## Creating custom building pieces
+## Using the planner API
 
-Derive from `PieceDefinition` in your own assembly and implement the placement evaluation, validation, slot occupancy, and marker-generation contracts. Use `GetDependents` to describe support relationships. Override `IsSupportAnchor` for definitions that can anchor a structure (the sample floor definition uses ground contact).
+The input layer owns raycasting and forwards the selected hit to the planner. Call `Tick` while aiming, then call `TryCommit` when the player confirms placement:
 
-The planner reports optional presentation requests through events such as `PlacementHintRequested`, `DestroyHintRequested`, `MessageHintRequested`, and `HintHidden`. UI is not required by the core and can be implemented independently.
+```csharp
+// Run while the player is aiming at a valid world surface or placement marker.
+PlacementResult preview = planner.Tick(hit, observerPosition);
 
-## Unity version
+// Call after player confirmation. The planner checks the latest preview again.
+if (preview.Valid)
+{
+    planner.TryCommit();
+}
+```
 
-The package manifest targets Unity `6000.6`. Falling building fragments use Unity 6 rigidbody APIs such as `Rigidbody.linearVelocity`.
+Useful public operations:
+
+| Operation | Purpose |
+| --- | --- |
+| `SetPiece(PieceDefinition)` | Select a building piece |
+| `SetMaterial(MaterialDefinition)` | Select a material |
+| `NextMaterial(int direction)` | Cycle through configured materials |
+| `StepOrientation(int direction)` | Rotate the current piece |
+| `SetMode(BuildMode.Destroy)` | Enter removal mode |
+| `TryDestroy()` | Remove the current destroy target |
+| `SetEnabled(bool)` | Enable or disable building input |
+| `ClearPreview()` | Clear the preview when the ray hits nothing |
+
+Use `BuildPlanner` as the public entry point. Let `BuildService` own grid creation and piece lifecycle; avoid editing `BuildGrid.Occupied` or `SlotIndex` directly.
+
+## Custom building pieces
+
+Create a ScriptableObject that derives from `PieceDefinition` in your own assembly. The key extension points are:
+
+- `GetSlots` — return the logical grid slots occupied by a placed piece.
+- `ValidatePlacement` and `CheckPlacement` — validate a candidate key against the target grid.
+- `Evaluate` — calculate a preview from the current raycast and placement context.
+- `GetMarkerSpots` — yield marker candidates for grid-based placement.
+- `GetDependents` — describe pieces that rely on this piece for structural support.
+- `IsSupportAnchor` — return true for a piece that can anchor a connected structure.
+- `GetOccupiedColumns` — describe horizontal columns used by cross-grid overlap rules.
+
+Use `GetPrefab(material)` and `GetGhostPrefab(material)` to resolve material variants. Keep the definition focused on placement and support rules; handle input, UI and audio in separate components.
+
+The sample controller and the UI/audio scripts are examples, not dependencies of the runtime API.
+
+## Presentation and events
+
+The planner publishes optional presentation requests through `PlacementHintRequested`, `DestroyHintRequested`, `MessageHintRequested`, and `HintHidden`. Subscribe a UI component to these events to display messages. `BuildEvents` publishes system-wide changes such as successful placement, removal, selection and mode changes.
+
+No UI component is required by the core package.
 
 ## Placement marker raycasts
 
-The sample marker prefabs use **trigger colliders**. `ExampleBuildController` queries marker triggers explicitly with `QueryTriggerInteraction.Collide` before querying solid world geometry, then forwards the marker hit to `BuildPlanner.Tick`. A custom input controller must also allow trigger hits; using `QueryTriggerInteraction.Ignore` bypasses marker-based placement for walls, stairs, and supported floor locations.
+The supplied marker prefabs use **trigger colliders**. The sample controller checks marker triggers with `QueryTriggerInteraction.Collide` independently of the global trigger-query setting, then checks solid world geometry and prioritizes a nearby marker without allowing it to be selected through a nearer solid obstruction.
 
-### Corner pillars
+A custom controller must preserve this behavior and forward the marker hit to `BuildPlanner.Tick`. A raycast that uses `QueryTriggerInteraction.Ignore` cannot select marker-based wall, stair, pillar and supported-floor positions.
 
-The Starter Pack includes a pillar definition. It can be placed only at a corner shared by four floor tiles. Its four upper neighbouring cells become valid floor candidates; those floors participate in the same support graph as floors supported by walls. Removing a pillar is blocked while any upper floor would lose its support.
+## Structural support
+
+Support is evaluated as a graph rooted at pieces whose `IsSupportAnchor` returns true. `GetDependents` describes the direction from a supporting piece to pieces that rely on it. Removing a support piece either fails validation or causes disconnected pieces to fall, depending on the piece definition and `BuildService.EnablePhysicalDestruction`.
+
+The Starter Pack includes corner pillars. A pillar can be placed only at a corner shared by four floor tiles. It can support floor pieces in the four cells above that corner.
+
+## Validation checklist
+
+After changing a piece definition, prefab or grid rule, test the following in a Unity scene:
+
+- Place a floor on terrain and on an existing supported grid.
+- Place wall, stair and pillar pieces through their marker triggers.
+- Verify that occupied slots cannot be claimed twice.
+- Remove a support piece and verify that dependent pieces either remain supported or fall as expected.
+- Test cross-grid overlap and configured blocker layers.
+- Switch materials, piece types, orientation and build/destroy modes while a preview is visible.
+
+The repository does not include an automated Unity Editor test runner configuration; runtime and prefab behavior should be verified in the target Unity Editor version.
