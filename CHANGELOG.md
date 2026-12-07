@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+- Split grid identity/slot primitives and placement context/result contracts into dedicated runtime files without changing their public types or namespace.
+- Kept the `BuildGrid` MonoBehaviour in its original source file and preserved its Unity metadata GUID.
+- Added null-safe catalog lookup helpers for piece IDs, material IDs, hotkeys and default material selection.
+- Made grid registration validate and materialize slots and occupied columns before mutating grid indexes.
+- Added registration checks for grid ownership and logical key consistency, with readable key/slot diagnostics.
+- Hardened structural-support traversal against stale and foreign references returned by custom piece definitions.
+- Preflighted custom piece footprints before replacing existing pieces and isolated initialization failures from event notifications.
+- Made material cycling skip unassigned catalog entries and treat a zero direction as a no-op.
+- Expanded setup, public API, custom-piece and marker-raycast documentation.
+
 ## 1.1.0 — Unity 6000.6.4f1
 
 - Updated the package editor baseline to Unity 6.6 (`6000.6`, release `4f1`).
@@ -11,10 +23,11 @@
 - Preserved existing runtime `.meta` GUIDs.
 
 ## Compatibility fix
+
 - Restored `BuildMode` as a dedicated public enum so `BuildEvents`, `BuildPlanner`, and input controllers resolve the mode type in the runtime assembly.
 
-
 ## FIX3 — placement marker raycasts
+
 - Fixed marker-based wall, stair and supported-floor placement.
 - Query marker trigger colliders explicitly, independent of `Physics.queriesHitTriggers`.
 - Prefer a nearby marker trigger over its supporting solid surface while still respecting nearer solid occluders.
