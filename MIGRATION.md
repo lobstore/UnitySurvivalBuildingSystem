@@ -51,3 +51,14 @@ Starter marker prefabs use trigger colliders. The sample controller queries them
 - A placed pillar offers floor placement in all four adjacent cells one level above.
 - Base floors depend on the pillar only while all four foundation tiles remain present. Removing one of those foundation floors is blocked while the pillar is attached.
 - Upper floors depend on the pillar in the support graph, so pillar removal and collapse prevention use the same support checks as walls.
+
+
+## Runtime source organization
+
+The `BuildGrid` component remains in `Runtime/BuildGrid.cs`. Related value types now live in `Runtime/GridPrimitives.cs`, while placement context/result contracts and related enums live in `Runtime/PlacementData.cs`. These are source-file moves only: public type names, namespaces and assembly references are unchanged. Existing projects do not need to change their scripts or serialized references.
+
+`BuildCatalog` also exposes safe lookup helpers (`FindPiece`, `FindMaterial`, and `TryGetHotkey`) and its default-material lookup skips null entries.
+
+## Safer registration
+
+Grid registration now validates the runtime piece's owning grid and logical key, and materializes the complete slot/column footprint before mutating indexes. The build service also resolves a piece's footprint before replacing existing pieces. Custom `GetDependents` implementations must return live pieces registered in the same grid; stale or foreign references are ignored during support traversal.
