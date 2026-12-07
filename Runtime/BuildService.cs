@@ -125,15 +125,21 @@ namespace LOGIYGames.SurvivalBuilding
 
                 if (!grid.Occupied.TryGetValue(ownerKey, out var existing) || existing == null)
                     throw new InvalidOperationException($"Grid slot '{slot}' points to a missing piece '{ownerKey}'.");
+                if (existing.Grid != grid)
+                    throw new InvalidOperationException($"Grid slot '{slot}' points to a piece owned by another grid.");
 
                 replaced.Add(existing);
             }
 
             // A custom definition may reserve no slots; still replace a colliding logical key safely.
-            if (grid.Occupied.TryGetValue(placement.Key, out var sameKeyPiece) && sameKeyPiece != null)
+            if (grid.Occupied.TryGetValue(placement.Key, out var sameKeyPiece))
+            {
+                if (sameKeyPiece == null || sameKeyPiece.Grid != grid)
+                    throw new InvalidOperationException($"Grid key '{placement.Key}' points to an invalid piece.");
                 replaced.Add(sameKeyPiece);
+            }
 
-            GameObject instance;
+            GameObject instance = null;
             BuildPiece piece;
             try
             {
@@ -145,6 +151,9 @@ namespace LOGIYGames.SurvivalBuilding
             }
             catch
             {
+                if (instance != null)
+                    Destroy(instance);
+
                 if (createdGrid && grid != null && !grid.HasCells)
                     CleanupGridIfEmpty(grid);
 
@@ -161,7 +170,7 @@ namespace LOGIYGames.SurvivalBuilding
             catch
             {
                 Destroy(instance);
-                if (createdGrid && grid != null && !grid.HasCells)
+                if (grid != null && !grid.HasCells)
                     CleanupGridIfEmpty(grid);
 
                 throw;
