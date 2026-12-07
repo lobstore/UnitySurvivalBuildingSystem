@@ -39,7 +39,7 @@ Grid registration validates the runtime piece's owning grid and logical key, and
 
 ## Built-in target raycasting
 
-The sample `ExampleBuildController` no longer performs physics queries. It creates a camera ray and passes it to `BuildPlanner.TryTick(Ray, Vector3)`. The planner delegates target resolution to the internal `BuildTargetRaycaster`, which checks marker triggers and solid world surfaces, prioritizes a marker that overlaps its supporting surface, and prevents a marker from being selected through a nearer solid obstruction.
+The sample `ExampleBuildController` no longer performs physics queries. It creates a camera ray and passes it to `BuildPlanner.TryTick(Ray)`. The ray origin is already the camera/observer position, so no second position argument is needed. The planner delegates target resolution to the internal `BuildTargetRaycaster`, which checks marker triggers and solid world surfaces, prioritizes a marker that overlaps its supporting surface, and prevents a marker from being selected through a nearer solid obstruction.
 
 Configure `RaycastDistance`, `RaycastLayers` and `MarkerSurfaceTolerance` on the `BuildPlanner` component. Custom controllers do not need to query `BuildMarker` components or configure `QueryTriggerInteraction`. When there is no hit, `TryTick` clears the current preview automatically.
 
