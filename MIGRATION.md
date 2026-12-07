@@ -42,7 +42,7 @@ Moved scripts retain their original `.meta` GUIDs. References from the supplied 
 
 ## Marker trigger raycasts
 
-Starter marker prefabs use trigger colliders. The sample controller queries them with `QueryTriggerInteraction.Collide` even when global trigger queries are disabled. A custom controller must do the same and pass the `BuildMarker` raycast hit to `BuildPlanner.Tick`.
+Starter marker prefabs use trigger colliders. Target detection now belongs to `BuildPlanner.TryTick(Ray, Vector3)`, which handles marker triggers, world surfaces, hit priority and preview clearing internally. Custom controllers can simply pass a ray and observer position. Configure `RaycastDistance`, `RaycastLayers` and `MarkerSurfaceTolerance` on the planner. The direct `Tick(RaycastHit, Vector3)` API remains available for projects that intentionally own raycast selection.
 
 ## Corner pillars
 
@@ -61,3 +61,15 @@ The `BuildGrid` component remains in `Runtime/BuildGrid.cs`. Related value types
 ## Safer registration
 
 Grid registration now validates the runtime piece's owning grid and logical key, and materializes the complete slot/column footprint before mutating indexes. The build service also resolves a piece's footprint before replacing existing pieces. Custom `GetDependents` implementations must return live pieces registered in the same grid; stale or foreign references are ignored during support traversal.
+
+
+## Planner-owned target detection
+
+The sample `ExampleBuildController` no longer performs physics queries. Replace its old marker/world raycast code with:
+
+```csharp
+Ray ray = camera.ScreenPointToRay(cursorPosition);
+planner.TryTick(ray, camera.transform.position);
+```
+
+Move `MaxDistance`, `RaycastLayers` and marker-surface tolerance settings from the controller to the corresponding `BuildPlanner` inspector fields: `RaycastDistance`, `RaycastLayers` and `MarkerSurfaceTolerance`. This removes the need for integrations to understand marker trigger colliders or the order of physics queries.
