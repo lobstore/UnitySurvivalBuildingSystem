@@ -428,6 +428,18 @@ namespace LOGIYGames.SurvivalBuilding
             return true;
         }
 
+        /// <summary>Selects a piece by its zero-based catalog hotkey index.</summary>
+        /// <param name="index">Zero-based index in <see cref="BuildCatalog.Pieces"/>.</param>
+        /// <returns>True when the catalog contains a non-null piece at that index.</returns>
+        public bool SetPieceByHotkey(int index)
+        {
+            if (!Enabled || Catalog == null || !Catalog.TryGetHotkey(index, out var piece))
+                return false;
+
+            SetPiece(piece);
+            return true;
+        }
+
         /// <summary>Selects a new piece definition.</summary>
         /// <param name="next">Definition to select.</param>
         public void SetPiece(PieceDefinition next)
