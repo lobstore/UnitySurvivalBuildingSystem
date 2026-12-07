@@ -32,25 +32,39 @@ The core assembly does not depend on sample piece types or presentation componen
 2. Create a catalog with **Assets → Create → Building → Catalog**.
 3. Add the supplied piece definitions to **Pieces**, in the order you want to use for number-key selection. Add the material assets to **Materials**; the first non-null entry is the default material.
 4. Add `BuildPlanner` to a scene GameObject. Unity adds its required `BuildService`, `GhostView`, `MarkerManager`, and `BuildEvents` components automatically.
-5. Assign the catalog to `BuildPlanner.Catalog`. Set the planner's blocker layers and the piece-specific settings on the supplied ScriptableObjects.
-6. Add the sample `ExampleBuildController`, assign its camera, planner and catalog, then configure the ground/world layers. The sample uses Unity's legacy `UnityEngine.Input` API.
+5. Assign the catalog to `BuildPlanner.Catalog`. Configure `RaycastDistance`, `RaycastLayers`, `MarkerSurfaceTolerance`, blocker layers, and the piece-specific settings on the supplied ScriptableObjects.
+6. Add the sample `ExampleBuildController` and assign its camera, planner and catalog. The controller uses Unity's legacy `UnityEngine.Input` API; it does not need its own raycast or marker settings.
 
 The sample controller is optional. A project using the Input System package or a custom input solution can implement its own controller against the planner API.
 
 ## Using the planner API
 
-The input layer owns raycasting and forwards the selected hit to the planner. Call `Tick` while aiming, then call `TryCommit` when the player confirms placement:
+The input layer only creates a ray from the cursor or crosshair and forwards it to the planner. The planner finds marker triggers and world surfaces, resolves overlapping hits, updates the preview, and clears it when the ray finds no target:
 
 ```csharp
-// Run while the player is aiming at a valid world surface or placement marker.
-PlacementResult preview = planner.Tick(hit, observerPosition);
+// Run every frame while the building tool is active.
+Ray ray = camera.ScreenPointToRay(cursorPosition);
+planner.TryTick(ray, camera.transform.position);
 
-// Call after player confirmation. The planner checks the latest preview again.
-if (preview.Valid)
+// Call when the player confirms the current preview.
+if (confirmPressed)
 {
-    planner.TryCommit();
+    if (planner.Mode == BuildMode.Destroy)
+        planner.TryDestroy();
+    else
+        planner.TryCommit();
 }
 ```
+
+Configure the targeting behavior on the `BuildPlanner` component:
+
+| Setting | Purpose |
+| --- | --- |
+| `RaycastDistance` | Maximum distance to search for a target |
+| `RaycastLayers` | Layers used for solid world-surface raycasts |
+| `MarkerSurfaceTolerance` | Allows a marker trigger to win when it slightly overlaps its supporting surface |
+
+Marker triggers are queried separately, so they do not need to be included in `RaycastLayers`. The lower-level `Tick(RaycastHit, Vector3)` overload remains available when a project already has its own hit-selection implementation.
 
 Useful public operations:
 
@@ -91,9 +105,9 @@ No UI component is required by the core package.
 
 ## Placement marker raycasts
 
-The supplied marker prefabs use **trigger colliders**. The sample controller checks marker triggers with `QueryTriggerInteraction.Collide` independently of the global trigger-query setting, then checks solid world geometry and prioritizes a nearby marker without allowing it to be selected through a nearer solid obstruction.
+The supplied marker prefabs use **trigger colliders**. `BuildPlanner.TryTick` handles marker-trigger queries with `QueryTriggerInteraction.Collide`, independent of the global trigger-query setting. It prioritizes a marker that overlaps its supporting surface without allowing the marker to be selected through a nearer solid obstruction.
 
-A custom controller must preserve this behavior and forward the marker hit to `BuildPlanner.Tick`. A raycast that uses `QueryTriggerInteraction.Ignore` cannot select marker-based wall, stair, pillar and supported-floor positions.
+A custom controller does not need to know about marker colliders or trigger-query settings. It only needs to provide a world-space `Ray` and the observer position. Projects with their own hit-selection logic can continue to call `BuildPlanner.Tick(RaycastHit, Vector3)` directly.
 
 ## Structural support
 
