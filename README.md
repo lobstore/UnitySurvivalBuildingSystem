@@ -44,10 +44,10 @@ The input layer only creates a ray from the cursor or crosshair and forwards it 
 ```csharp
 // Run every frame while the building tool is active.
 Ray ray = camera.ScreenPointToRay(cursorPosition);
-planner.TryTick(ray, camera.transform.position);
+bool hasTarget = planner.TryTick(ray, camera.transform.position);
 
-// Call when the player confirms the current preview.
-if (confirmPressed)
+// Confirm only when the ray currently points at a building target.
+if (hasTarget && confirmPressed)
 {
     if (planner.Mode == BuildMode.Destroy)
         planner.TryDestroy();
