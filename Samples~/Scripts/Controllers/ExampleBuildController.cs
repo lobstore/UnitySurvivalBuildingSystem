@@ -12,7 +12,6 @@ namespace LOGIYGames.SurvivalBuilding
         [Header("Refs")]
         public Camera Cam;
         public BuildPlanner Planner;
-        public BuildCatalog Catalog;
 
         /// <summary>Indicates whether the connected planner currently accepts building input.</summary>
         public bool BuildingEnabled => Planner != null && Planner.Enabled;
@@ -53,14 +52,11 @@ namespace LOGIYGames.SurvivalBuilding
         /// <summary>Processes piece, material and orientation shortcuts while in build mode.</summary>
         private void HandleBuildInput()
         {
-            if (Catalog != null)
+            for (var index = 0; index < 9; index++)
             {
-                for (var index = 0; index < 9; index++)
-                {
-                    var key = (KeyCode)((int)KeyCode.Alpha1 + index);
-                    if (Input.GetKeyDown(key) && Catalog.TryGetHotkey(index, out var piece))
-                        Planner.SetPiece(piece);
-                }
+                var key = (KeyCode)((int)KeyCode.Alpha1 + index);
+                if (Input.GetKeyDown(key))
+                    Planner.SetPieceByHotkey(index);
             }
 
             if (Input.GetKeyDown(KeyCode.Tab))
