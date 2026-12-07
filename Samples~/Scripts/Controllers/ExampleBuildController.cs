@@ -37,7 +37,7 @@ namespace LOGIYGames.SurvivalBuilding
             var ray = Cam.ScreenPointToRay(screenCenter);
 
             // BuildPlanner owns raycasting, marker priority, preview updates and miss handling.
-            if (!Planner.TryTick(ray, Cam.transform.position))
+            if (!Planner.TryTick(ray))
                 return;
 
             if (!Input.GetMouseButtonDown(0))
