@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 
 namespace LOGIYGames.SurvivalBuilding
 {
@@ -49,6 +50,16 @@ namespace LOGIYGames.SurvivalBuilding
         /// <summary>Raised whenever the enabled state changes.</summary>
         public event Action<bool> EnabledChanged;
 
+        [Header("Raycast")]
+        [Tooltip("Maximum distance used to find a building target.")]
+        [Min(0f)] public float RaycastDistance = 12f;
+
+        [Tooltip("Layers used to detect solid surfaces. Placement markers are queried separately.")]
+        public LayerMask RaycastLayers = ~0;
+
+        [Tooltip("Allows a marker trigger to be selected when it slightly overlaps its supporting surface.")]
+        [Min(0f)] public float MarkerSurfaceTolerance = 0.35f;
+
         [Header("Tuning")]
         [Min(0f)] public float FirstRotStep = 90f;
         [Min(0f)] public float GridAdoptionRadius = 3f;
@@ -76,6 +87,9 @@ namespace LOGIYGames.SurvivalBuilding
         public BuildGrid LastTargetGrid { get; private set; }
 
         private BuildPiece _destroyTarget;
+
+        // Reused for marker-trigger queries. The buffer grows only when a scene has more hits.
+        private RaycastHit[] _markerHitBuffer = new RaycastHit[128];
 
         private void Reset()
         {
@@ -138,6 +152,109 @@ namespace LOGIYGames.SurvivalBuilding
             }
 
             EnabledChanged?.Invoke(isEnabled);
+        }
+
+        /// <summary>
+        /// Finds the building target along a ray, then updates the placement or destruction preview.
+        /// Marker triggers are prioritized over their supporting surface when the two hits overlap.
+        /// </summary>
+        /// <param name="ray">World-space ray from the player's cursor or crosshair.</param>
+        /// <param name="observerPosition">World-space position of the camera or observing actor.</param>
+        /// <returns>True when a marker or solid surface was found within <see cref="RaycastDistance"/>.</returns>
+        public bool TryTick(Ray ray, Vector3 observerPosition)
+        {
+            if (!Enabled)
+            {
+                Ghost?.Hide();
+                return false;
+            }
+
+            if (!TryGetBuildHit(ray, out var hit))
+            {
+                ClearPreview();
+                return false;
+            }
+
+            Tick(hit, observerPosition);
+            return true;
+        }
+
+        /// <summary>
+        /// Resolves the closest marker trigger or solid world surface using this planner's raycast settings.
+        /// </summary>
+        private bool TryGetBuildHit(Ray ray, out RaycastHit hit)
+        {
+            hit = default;
+
+            var maxDistance = Mathf.Max(0f, RaycastDistance);
+            if (maxDistance <= 0f)
+                return false;
+
+            var physicsScene = gameObject.scene.GetPhysicsScene();
+            int hitCount;
+
+            // Grow only when the result buffer is full, so large marker scenes remain correct
+            // without allocating a new array during normal per-frame targeting.
+            do
+            {
+                hitCount = physicsScene.Raycast(
+                    ray.origin,
+                    ray.direction,
+                    _markerHitBuffer,
+                    maxDistance,
+                    ~0,
+                    QueryTriggerInteraction.Collide);
+
+                if (hitCount < _markerHitBuffer.Length)
+                    break;
+
+                Array.Resize(ref _markerHitBuffer, _markerHitBuffer.Length * 2);
+            }
+            while (true);
+
+            var hasMarkerHit = false;
+            var nearestMarkerDistance = float.MaxValue;
+            var nearestMarkerHit = default(RaycastHit);
+
+            for (var index = 0; index < hitCount; index++)
+            {
+                var candidate = _markerHitBuffer[index];
+                if (candidate.collider == null
+                    || candidate.collider.GetComponentInParent<BuildMarker>() == null
+                    || candidate.distance >= nearestMarkerDistance)
+                {
+                    continue;
+                }
+
+                hasMarkerHit = true;
+                nearestMarkerDistance = candidate.distance;
+                nearestMarkerHit = candidate;
+            }
+
+            var hasWorldHit = physicsScene.Raycast(
+                ray.origin,
+                ray.direction,
+                out var worldHit,
+                maxDistance,
+                RaycastLayers,
+                QueryTriggerInteraction.Ignore);
+
+            // Marker trigger volumes can overlap the floor/wall beneath them. Prefer the marker
+            // in that case, but never select one through a nearer solid obstruction.
+            if (hasMarkerHit
+                && (!hasWorldHit || nearestMarkerDistance <= worldHit.distance + Mathf.Max(0f, MarkerSurfaceTolerance)))
+            {
+                hit = nearestMarkerHit;
+                return true;
+            }
+
+            if (hasWorldHit)
+            {
+                hit = worldHit;
+                return true;
+            }
+
+            return false;
         }
 
         /// <summary>
