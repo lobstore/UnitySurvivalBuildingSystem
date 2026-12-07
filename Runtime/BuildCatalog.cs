@@ -13,7 +13,7 @@ namespace LOGIYGames.SurvivalBuilding
         [Tooltip("Piece definitions in the order used by the sample hotkeys.")]
         public List<PieceDefinition> Pieces = new();
 
-        [Tooltip("Available material definitions. The first item is the default material.")]
+        [Tooltip("Available material definitions. The first non-null item is the default material.")]
         public List<MaterialDefinition> Materials = new();
 
         /// <summary>Gets the piece assigned to a zero-based hotkey index.</summary>
