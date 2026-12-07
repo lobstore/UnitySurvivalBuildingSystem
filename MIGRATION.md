@@ -63,6 +63,31 @@ The `BuildGrid` component remains in `Runtime/BuildGrid.cs`. Related value types
 Grid registration now validates the runtime piece's owning grid and logical key, and materializes the complete slot/column footprint before mutating indexes. The build service also resolves a piece's footprint before replacing existing pieces. Custom `GetDependents` implementations must return live pieces registered in the same grid; stale or foreign references are ignored during support traversal.
 
 
+## Built-in target raycasting
+
+The sample `ExampleBuildController` no longer performs physics queries. It creates an aim ray and passes it to `BuildPlanner.TryTick(Ray, Vector3)`. The runtime planner delegates marker-trigger and solid-surface selection to the internal `BuildTargetRaycaster`, applies marker priority rules, updates the preview, and clears stale preview state when there is no hit.
+
+Configure `RaycastDistance`, `RaycastLayers` and `MarkerSurfaceTolerance` on the `BuildPlanner` component. Custom controllers do not need to query `BuildMarker` components or configure `QueryTriggerInteraction`. The existing `Tick(RaycastHit, Vector3)` overload remains available for projects that intentionally provide their own target hit.
+
+## Corner pillars
+
+- `Slot.Corner` provides one canonical slot for a corner regardless of which of the four surrounding floor cells is used to address it.
+- `PillarPiece` can only be placed when all four cells around a corner contain floor pieces.
+- A placed pillar offers floor placement in all four adjacent cells one level above.
+- Base floors depend on the pillar only while all four foundation tiles remain present. Removing one of those foundation floors is blocked while the pillar is attached.
+- Upper floors depend on the pillar in the support graph, so pillar removal and collapse prevention use the same support checks as walls.
+
+## Runtime source organization
+
+The `BuildGrid` component remains in `Runtime/BuildGrid.cs`. Related value types now live in `Runtime/GridPrimitives.cs`, while placement context/result contracts and related enums live in `Runtime/PlacementData.cs`. These are source-file moves only: public type names, namespaces and assembly references are unchanged. Existing projects do not need to change their scripts or serialized references.
+
+`BuildCatalog` also exposes safe lookup helpers (`FindPiece`, `FindMaterial`, and `TryGetHotkey`) and its default-material lookup skips null entries.
+
+## Safer registration
+
+Grid registration now validates the runtime piece's owning grid and logical key, and materializes the complete slot/column footprint before mutating indexes. The build service also resolves a piece's footprint before replacing existing pieces. Custom `GetDependents` implementations must return live pieces registered in the same grid; stale or foreign references are ignored during support traversal.
+
+
 ## Planner-owned target detection
 
 The sample `ExampleBuildController` no longer performs physics queries. Replace its old marker/world raycast code with:
@@ -76,8 +101,3 @@ planner.SetPieceByHotkey(0); // optional catalog-backed selection
 Move `MaxDistance`, `RaycastLayers` and marker-surface tolerance settings from the controller to the corresponding `BuildPlanner` inspector fields: `RaycastDistance`, `RaycastLayers` and `MarkerSurfaceTolerance`. This removes the need for integrations to understand marker trigger colliders or the order of physics queries.
 
 
-## Built-in target raycasting
-
-The runtime planner now exposes `TryTick(Ray, Vector3)` for standard camera/cursor aiming. It performs marker-trigger and solid-surface queries, applies marker priority rules, updates the preview, and clears stale preview state when no target is hit. The Starter Pack controller no longer contains a raycast implementation.
-
-Custom controllers should create an aim ray and call `TryTick`; they do not need to query `BuildMarker` components or configure `QueryTriggerInteraction`. The existing `Tick(RaycastHit, Vector3)` overload remains available for projects that intentionally provide their own target hit.
