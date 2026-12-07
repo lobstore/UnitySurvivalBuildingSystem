@@ -30,6 +30,9 @@ namespace LOGIYGames.SurvivalBuilding
         public override bool Equals(object obj) => obj is PieceKey other && Equals(other);
 
         /// <inheritdoc/>
+        public override string ToString() => $"Piece {PieceId} at {Anchor} (variant {Variant})";
+
+        /// <inheritdoc/>
         public override int GetHashCode()
         {
             unchecked
@@ -116,6 +119,12 @@ namespace LOGIYGames.SurvivalBuilding
 
         /// <inheritdoc/>
         public override bool Equals(object obj) => obj is Slot other && Equals(other);
+
+        /// <inheritdoc/>
+        public override string ToString()
+            => Kind == SlotKind.Edge
+                ? $"{Kind} at {Cell}, side {Side}"
+                : $"{Kind} at {Cell}";
 
         /// <inheritdoc/>
         public override int GetHashCode()
