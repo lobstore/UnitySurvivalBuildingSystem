@@ -44,7 +44,7 @@ The input layer only creates a ray from the cursor or crosshair and forwards it 
 ```csharp
 // Run every frame while the building tool is active.
 Ray ray = camera.ScreenPointToRay(cursorPosition);
-bool hasTarget = planner.TryTick(ray, camera.transform.position);
+bool hasTarget = planner.TryTick(ray);
 
 // Confirm only when the ray currently points at a building target.
 if (hasTarget && confirmPressed)
@@ -78,7 +78,7 @@ Useful public operations:
 | `SetMode(BuildMode.Destroy)` | Enter removal mode |
 | `TryDestroy()` | Remove the current destroy target |
 | `SetEnabled(bool)` | Enable or disable building input |
-| `TryTick(Ray, Vector3)` | Resolve the current target and update the preview |
+| `TryTick(Ray)` | Resolve the current target and update the preview |
 | `ClearPreview()` | Manually clear the preview when needed |
 
 Use `BuildPlanner` as the public entry point. Let `BuildService` own grid creation and piece lifecycle; avoid editing `BuildGrid.Occupied` or `SlotIndex` directly.
