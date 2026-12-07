@@ -97,7 +97,7 @@ A custom controller must preserve this behavior and forward the marker hit to `B
 
 ## Structural support
 
-Support is evaluated as a graph rooted at pieces whose `IsSupportAnchor` returns true. `GetDependents` describes the direction from a supporting piece to pieces that rely on it. Removing a support piece either fails validation or causes disconnected pieces to fall, depending on the piece definition and `BuildService.EnablePhysicalDestruction`.
+Support is evaluated as a graph rooted at pieces whose `IsSupportAnchor` returns true. `GetDependents` describes the direction from a supporting piece to pieces that rely on it. `BuildPlanner.TryDestroy` checks the selected definition's `CanBeDestroyed` rule before removal. Systems that need a physical collapse can call `BuildService.RemoveWithPhysics`; `EnablePhysicalDestruction` controls whether unsupported pieces become falling fragments or are destroyed.
 
 The Starter Pack includes corner pillars. A pillar can be placed only at a corner shared by four floor tiles. It can support floor pieces in the four cells above that corner.
 
