@@ -114,6 +114,8 @@ namespace LOGIYGames.SurvivalBuilding
         {
             if (piece == null)
                 throw new ArgumentNullException(nameof(piece));
+            if (slots == null)
+                throw new ArgumentNullException(nameof(slots));
             if (piece.Definition == null)
                 throw new ArgumentException("The piece has no definition.", nameof(piece));
 
