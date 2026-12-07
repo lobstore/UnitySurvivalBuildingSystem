@@ -92,12 +92,24 @@ namespace LOGIYGames.SurvivalBuilding
             if (!placement.Show || !placement.Valid || placement.Prefab == null)
                 throw new ArgumentException("Only a visible, valid placement with a prefab can be committed.", nameof(placement));
 
+            if (placement.Key.PieceId != definition.PieceId)
+                throw new ArgumentException("The placement key does not belong to the supplied piece definition.", nameof(placement));
+
+            // Resolve and validate the piece footprint before creating grids or replacing existing pieces.
+            var definitionSlots = definition.GetSlots(placement.Key);
+            if (definitionSlots == null)
+                throw new ArgumentException("The piece definition returned no slot collection.", nameof(definition));
+
+            var slots = new List<Slot>(definitionSlots);
+            var uniqueSlots = new HashSet<Slot>(slots);
+            if (uniqueSlots.Count != slots.Count)
+                throw new ArgumentException("The piece definition returned duplicate occupied slots.", nameof(definition));
+
             var grid = placement.TargetGrid;
             var createdGrid = grid == null;
             if (createdGrid)
                 grid = CreateGrid(placement.Position, placement.Rotation);
 
-            var slots = new List<Slot>(definition.GetSlots(placement.Key));
             var replaced = new HashSet<BuildPiece>();
 
             // Gather first, then remove: a multi-slot piece can be encountered through several slots.
@@ -107,13 +119,34 @@ namespace LOGIYGames.SurvivalBuilding
                     replaced.Add(existing);
             }
 
-            foreach (var existing in replaced)
-                RemoveInternal(existing, cleanupGrid: false, notifyChanged: false);
+            GameObject instance = null;
+            try
+            {
+                // Instantiate before removing replacements so prefab/initialization failures do not
+                // destroy a valid existing building piece.
+                instance = Instantiate(placement.Prefab, placement.Position, placement.Rotation, grid.transform);
+                var piece = instance.GetOrAddComponent<BuildPiece>();
+                piece.Init(placement.Key, grid, definition, material);
 
-            var instance = Instantiate(placement.Prefab, placement.Position, placement.Rotation, grid.transform);
-            var piece = instance.GetOrAddComponent<BuildPiece>();
-            piece.Init(placement.Key, grid, definition, material);
-            grid.Register(placement.Key, piece, slots);
+                foreach (var existing in replaced)
+                    RemoveInternal(existing, cleanupGrid: false, notifyChanged: false);
+
+                grid.Register(placement.Key, piece, slots);
+
+                Events?.RaisePlaced(definition, material, placement.Position);
+                OnChanged?.Invoke();
+                return piece;
+            }
+            catch
+            {
+                if (instance != null)
+                    Destroy(instance);
+
+                if (createdGrid && grid != null && !grid.HasCells)
+                    CleanupGridIfEmpty(grid);
+
+                throw;
+            }
 
             Events?.RaisePlaced(definition, material, placement.Position);
             OnChanged?.Invoke();
@@ -222,8 +255,17 @@ namespace LOGIYGames.SurvivalBuilding
                 var current = queue.Dequeue();
                 foreach (var dependent in current.Definition.GetDependents(current.Key, grid))
                 {
-                    if (dependent != null && supported.Add(dependent))
+                    if (dependent == null || dependent.Grid != grid)
+                        continue;
+
+                    // Custom definitions may return stale or foreign references. Only registered pieces
+                    // are allowed to extend the support graph.
+                    if (grid.Occupied.TryGetValue(dependent.Key, out var registered)
+                        && registered == dependent
+                        && supported.Add(dependent))
+                    {
                         queue.Enqueue(dependent);
+                    }
                 }
             }
 
