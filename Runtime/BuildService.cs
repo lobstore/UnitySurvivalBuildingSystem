@@ -105,6 +105,11 @@ namespace LOGIYGames.SurvivalBuilding
             if (uniqueSlots.Count != slots.Count)
                 throw new ArgumentException("The piece definition returned duplicate occupied slots.", nameof(definition));
 
+            var definitionColumns = definition.GetOccupiedColumns(placement.Key);
+            if (definitionColumns == null)
+                throw new ArgumentException("The piece definition returned no occupied-column collection.", nameof(definition));
+            var columns = new List<Vector2Int>(definitionColumns);
+
             var grid = placement.TargetGrid;
             var createdGrid = grid == null;
             if (createdGrid)
@@ -119,6 +124,10 @@ namespace LOGIYGames.SurvivalBuilding
                     replaced.Add(existing);
             }
 
+            // A custom definition may reserve no slots; still replace a colliding logical key safely.
+            if (grid.Occupied.TryGetValue(placement.Key, out var sameKeyPiece) && sameKeyPiece != null)
+                replaced.Add(sameKeyPiece);
+
             GameObject instance = null;
             try
             {
@@ -131,7 +140,7 @@ namespace LOGIYGames.SurvivalBuilding
                 foreach (var existing in replaced)
                     RemoveInternal(existing, cleanupGrid: false, notifyChanged: false);
 
-                grid.Register(placement.Key, piece, slots);
+                grid.Register(placement.Key, piece, slots, columns);
 
                 Events?.RaisePlaced(definition, material, placement.Position);
                 OnChanged?.Invoke();
