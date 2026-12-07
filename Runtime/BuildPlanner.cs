@@ -6,8 +6,8 @@ using UnityEngine.SceneManagement;
 namespace LOGIYGames.SurvivalBuilding
 {
     /// <summary>
-    /// Coordinates the placement preview, player selection and destruction workflow.
-    /// Input devices should call this class rather than manipulating grids directly.
+    /// Coordinates placement previews, target selection and destruction.
+    /// Input adapters should call TryTick with a world-space ray instead of querying building markers directly.
     /// </summary>
     [RequireComponent(typeof(BuildService))]
     [RequireComponent(typeof(GhostView))]
