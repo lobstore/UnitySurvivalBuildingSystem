@@ -407,16 +407,35 @@ namespace LOGIYGames.SurvivalBuilding
         /// <param name="direction">Positive to move forward, negative to move backward.</param>
         public void NextMaterial(int direction)
         {
-            if (!Enabled || Catalog == null || Catalog.Materials == null || Catalog.Materials.Count == 0)
+            if (!Enabled || direction == 0 || Catalog == null
+                || Catalog.Materials == null || Catalog.Materials.Count == 0)
+            {
                 return;
+            }
 
-            var index = Catalog.Materials.IndexOf(CurrentMaterial);
-            if (index < 0)
-                index = 0;
+            var materials = Catalog.Materials;
+            var count = materials.Count;
+            var step = direction > 0 ? 1 : -1;
+            var currentIndex = materials.IndexOf(CurrentMaterial);
 
-            var count = Catalog.Materials.Count;
-            index = ((index + direction) % count + count) % count;
-            SetMaterial(Catalog.Materials[index]);
+            // Start immediately before/after the list when the current material is not in the catalog.
+            if (currentIndex < 0)
+                currentIndex = step > 0 ? -1 : 0;
+
+            // Skip empty entries so a partially configured catalog never clears the selection.
+            for (var offset = 1; offset <= count; offset++)
+            {
+                var index = (currentIndex + step * offset) % count;
+                if (index < 0)
+                    index += count;
+
+                var material = materials[index];
+                if (material == null)
+                    continue;
+
+                SetMaterial(material);
+                return;
+            }
         }
 
         /// <summary>Validates a placement against colliders and the occupied columns of other grids.</summary>
