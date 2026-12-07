@@ -165,7 +165,7 @@ namespace LOGIYGames.SurvivalBuilding
             }
 
             foreach (var existing in replaced)
-                RemoveInternal(existing, cleanupGrid: false, notifyChanged: false);
+                RemoveInternal(existing, cleanupGrid: false, notifyChanged: false, notifyRemoved: false);
 
             try
             {
@@ -179,6 +179,10 @@ namespace LOGIYGames.SurvivalBuilding
 
                 throw;
             }
+
+            // Publish removal events only after the replacement is fully registered.
+            foreach (var existing in replaced)
+                Events?.RaiseRemoved(existing);
 
             Events?.RaisePlaced(definition, material, placement.Position);
             OnChanged?.Invoke();
@@ -233,7 +237,7 @@ namespace LOGIYGames.SurvivalBuilding
         /// <param name="piece">The piece to unregister and destroy.</param>
         /// <param name="cleanupGrid">Whether to destroy the grid if it becomes empty.</param>
         /// <param name="notifyChanged">Whether to raise the service change event.</param>
-        private void RemoveInternal(BuildPiece piece, bool cleanupGrid, bool notifyChanged)
+        private void RemoveInternal(BuildPiece piece, bool cleanupGrid, bool notifyChanged, bool notifyRemoved = true)
         {
             if (piece == null || piece.Grid == null)
                 return;
@@ -246,7 +250,8 @@ namespace LOGIYGames.SurvivalBuilding
             if (cleanupGrid)
                 CleanupGridIfEmpty(grid);
 
-            Events?.RaiseRemoved(piece);
+            if (notifyRemoved)
+                Events?.RaiseRemoved(piece);
             if (notifyChanged)
                 OnChanged?.Invoke();
         }
@@ -272,8 +277,12 @@ namespace LOGIYGames.SurvivalBuilding
 
             foreach (var piece in grid.Occupied.Values)
             {
-                if (piece == null || piece.Definition == null)
+                if (piece == null || piece.Definition == null
+                    || piece.Grid != grid || !grid.Occupied.TryGetValue(piece.Key, out var registered)
+                    || registered != piece)
+                {
                     continue;
+                }
 
                 if (piece.Definition.IsSupportAnchor(piece.Key, grid))
                 {
