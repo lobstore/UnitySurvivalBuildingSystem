@@ -10,7 +10,7 @@ A modular, grid-based building system for Unity 6. The package separates reusabl
 
 ## Install
 
-Install the package through **Window → Package Management → Package Manager → + → Add package from git URL**:
+Install the package through **Window → Package Manager → + → Add package from git URL**:
 
 ```text
 https://github.com/lobstore/UnitySurvivalBuildingSystem.git
