@@ -246,8 +246,11 @@ namespace LOGIYGames.SurvivalBuilding
 
             foreach (var pair in Occupied)
             {
-                if (pair.Key == removedKey || pair.Value == null || pair.Value.Definition == null)
+                if (pair.Key == removedKey || pair.Value == null || pair.Value.Definition == null
+                    || pair.Value.Grid != this || pair.Value.Key != pair.Key)
+                {
                     continue;
+                }
 
                 if (pair.Value.Definition.IsSupportAnchor(pair.Key, this))
                 {
