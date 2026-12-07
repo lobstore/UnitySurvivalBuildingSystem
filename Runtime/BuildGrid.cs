@@ -115,23 +115,31 @@ namespace LOGIYGames.SurvivalBuilding
             if (piece == null) throw new ArgumentNullException(nameof(piece));
             if (slots == null) throw new ArgumentNullException(nameof(slots));
             if (piece.Definition == null) throw new ArgumentException("The piece has no definition.", nameof(piece));
-            if (Occupied.ContainsKey(key)) throw new InvalidOperationException($"Piece key '{key.GetHashCode()}' is already registered.");
+            if (piece.Grid != this)
+                throw new ArgumentException("The piece must be initialized for this grid before registration.", nameof(piece));
+            if (piece.Key != key)
+                throw new ArgumentException("The registration key must match the piece key.", nameof(key));
+            if (Occupied.ContainsKey(key))
+                throw new InvalidOperationException($"Piece '{key}' is already registered.");
 
+            // Materialize and validate every user-provided sequence before changing any index.
             var slotList = new List<Slot>(slots);
             var uniqueSlots = new HashSet<Slot>();
             foreach (var slot in slotList)
             {
                 if (!uniqueSlots.Add(slot))
-                    throw new InvalidOperationException("A piece cannot register the same slot more than once.");
+                    throw new InvalidOperationException($"Piece '{key}' attempts to occupy slot '{slot}' more than once.");
                 if (SlotIndex.ContainsKey(slot))
-                    throw new InvalidOperationException($"Slot '{slot.GetHashCode()}' is already occupied.");
+                    throw new InvalidOperationException($"Slot '{slot}' is already occupied.");
             }
+
+            var columns = new HashSet<Vector2Int>(piece.Definition.GetOccupiedColumns(key));
 
             Occupied.Add(key, piece);
             foreach (var slot in slotList)
                 SlotIndex.Add(slot, key);
 
-            foreach (var column in piece.Definition.GetOccupiedColumns(key))
+            foreach (var column in columns)
                 Columns.Add(column);
 
             MinCell = Vector3Int.Min(MinCell, key.Anchor);
@@ -235,11 +243,16 @@ namespace LOGIYGames.SurvivalBuilding
 
                 foreach (var dependent in current.Definition.GetDependents(currentKey, this))
                 {
-                    if (dependent == null || dependent.Key == removedKey)
+                    if (dependent == null || dependent.Key == removedKey || dependent.Grid != this)
                         continue;
 
-                    if (visited.Add(dependent.Key))
+                    // Ignore stale or foreign references returned by custom definition code.
+                    if (Occupied.TryGetValue(dependent.Key, out var registered)
+                        && registered == dependent
+                        && visited.Add(dependent.Key))
+                    {
                         queue.Enqueue(dependent.Key);
+                    }
                 }
             }
 
