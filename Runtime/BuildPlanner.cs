@@ -157,10 +157,9 @@ namespace LOGIYGames.SurvivalBuilding
         /// Finds the building target along a ray, then updates the placement or destruction preview.
         /// Marker triggers are prioritized over their supporting surface when the two hits overlap.
         /// </summary>
-        /// <param name="ray">World-space ray from the player's cursor or crosshair.</param>
-        /// <param name="observerPosition">World-space position of the camera or observing actor.</param>
+        /// <param name="ray">World-space ray from the player's cursor or crosshair. Its origin is used as the observer position.</param>
         /// <returns>True when a marker or solid surface was found within <see cref="RaycastDistance"/>.</returns>
-        public bool TryTick(Ray ray, Vector3 observerPosition)
+        public bool TryTick(Ray ray)
         {
             if (!Enabled)
             {
@@ -174,7 +173,9 @@ namespace LOGIYGames.SurvivalBuilding
                 return false;
             }
 
-            Tick(hit, observerPosition);
+            // The ray already contains the camera/observer origin. Do not require integrations
+            // to pass the same position as a separate argument.
+            Tick(hit, ray.origin);
             return true;
         }
 
