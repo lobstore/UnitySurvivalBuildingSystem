@@ -73,3 +73,10 @@ planner.TryTick(ray, camera.transform.position);
 ```
 
 Move `MaxDistance`, `RaycastLayers` and marker-surface tolerance settings from the controller to the corresponding `BuildPlanner` inspector fields: `RaycastDistance`, `RaycastLayers` and `MarkerSurfaceTolerance`. This removes the need for integrations to understand marker trigger colliders or the order of physics queries.
+
+
+## Built-in target raycasting
+
+The runtime planner now exposes `TryTick(Ray, Vector3)` for standard camera/cursor aiming. It performs marker-trigger and solid-surface queries, applies marker priority rules, updates the preview, and clears stale preview state when no target is hit. The Starter Pack controller no longer contains a raycast implementation.
+
+Custom controllers should create an aim ray and call `TryTick`; they do not need to query `BuildMarker` components or configure `QueryTriggerInteraction`. The existing `Tick(RaycastHit, Vector3)` overload remains available for projects that intentionally provide their own target hit.
