@@ -1,0 +1,22 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4eaefd6c1102fc846b966d1dfd7d4bc3, type: 3}
+  m_Name: New Wall Piece
+  m_EditorClassIdentifier: Assembly-CSharp::LOGIYGames.SurvivalBuilding.WallPiece
+  PieceId: 2
+  DisplayName: Wall
+  SurfaceRequirementText: "\u0421\u044E\u0434\u0430 \u043D\u0435\u043B\u044C\u0437\u044F \u043F\u043E\u0441\u0442\u0430\u0432\u0438\u0442\u044C"
+  MarkerPrefab: {fileID: 2767983102902343860, guid: be88e39fad3ef084185944d9b0aaed99, type: 3}
+  Variants:
+  - Material: {fileID: 11400000, guid: 2c33e044efc059145ab180ea82c48ed8, type: 2}
+    Prefab: {fileID: 2393513897001739921, guid: c4a647079a0e0ed4bb41d47e175b23a9, type: 3}
+    GhostPrefab: {fileID: 2767983102902343860, guid: fb5736ebb724b464f97f14095430d01a, type: 3}

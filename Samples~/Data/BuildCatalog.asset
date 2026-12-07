@@ -13,11 +13,8 @@ MonoBehaviour:
   m_Name: BuildCatalog
   m_EditorClassIdentifier: Assembly-CSharp::BuildCatalog
   Pieces:
-  - {fileID: 11400000, guid: cf5f81547a31d77459e6c135b4a671a6, type: 2}
-  - {fileID: 11400000, guid: 1b48b3ab7e4ddb740b241ed793787c0a, type: 2}
-  - {fileID: 11400000, guid: 767c1b64137a0734aab1129e7b562639, type: 2}
-  - {fileID: 11400000, guid: 3b399dfe3ef9dc44fbd6eb2552789063, type: 2}
-  - {fileID: 11400000, guid: 72cb4ec2d8e448489b16e4ca231470af, type: 2}
+  - {fileID: 11400000, guid: d21f4b753fb7a414993dbba5e50d197b, type: 2}
+  - {fileID: 11400000, guid: 18e905f87e11ae64d80296b988316c0e, type: 2}
+  - {fileID: 11400000, guid: ee4b072dacf03174d8619c890c1591cd, type: 2}
   Materials:
-  - {fileID: 11400000, guid: d5b3819e8b18a5e46af16de111c04d89, type: 2}
-  - {fileID: 11400000, guid: e422f26ecbc498148ae6b2cc422f0878, type: 2}
+  - {fileID: 11400000, guid: 2c33e044efc059145ab180ea82c48ed8, type: 2}

@@ -43,7 +43,7 @@ GameObject:
   - component: {fileID: 1842632775742842387}
   - component: {fileID: 211722800210760475}
   - component: {fileID: 5959739128365440786}
-  - component: {fileID: 5134817707201690503}
+  - component: {fileID: 3534149509202055343}
   m_Layer: 10
   m_Name: Floor
   m_TagString: Untagged
@@ -99,7 +99,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: b7fa6a5ee1904de4e8dce84b4f775039, type: 2}
+  - {fileID: 2100000, guid: 99173d61ccd851a4a9b5b190569bb404, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -123,7 +123,7 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!65 &5134817707201690503
+--- !u!65 &3534149509202055343
 BoxCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
