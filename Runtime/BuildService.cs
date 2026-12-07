@@ -120,42 +120,56 @@ namespace LOGIYGames.SurvivalBuilding
             // Gather first, then remove: a multi-slot piece can be encountered through several slots.
             foreach (var slot in slots)
             {
-                if (grid.TryGetPieceAtSlot(slot, out var existing) && existing != null)
-                    replaced.Add(existing);
+                if (!grid.SlotIndex.TryGetValue(slot, out var ownerKey))
+                    continue;
+
+                if (!grid.Occupied.TryGetValue(ownerKey, out var existing) || existing == null)
+                    throw new InvalidOperationException($"Grid slot '{slot}' points to a missing piece '{ownerKey}'.");
+
+                replaced.Add(existing);
             }
 
             // A custom definition may reserve no slots; still replace a colliding logical key safely.
             if (grid.Occupied.TryGetValue(placement.Key, out var sameKeyPiece) && sameKeyPiece != null)
                 replaced.Add(sameKeyPiece);
 
-            GameObject instance = null;
+            GameObject instance;
+            BuildPiece piece;
             try
             {
                 // Instantiate before removing replacements so prefab/initialization failures do not
                 // destroy a valid existing building piece.
                 instance = Instantiate(placement.Prefab, placement.Position, placement.Rotation, grid.transform);
-                var piece = instance.GetOrAddComponent<BuildPiece>();
+                piece = instance.GetOrAddComponent<BuildPiece>();
                 piece.Init(placement.Key, grid, definition, material);
-
-                foreach (var existing in replaced)
-                    RemoveInternal(existing, cleanupGrid: false, notifyChanged: false);
-
-                grid.Register(placement.Key, piece, slots, columns);
-
-                Events?.RaisePlaced(definition, material, placement.Position);
-                OnChanged?.Invoke();
-                return piece;
             }
             catch
             {
-                if (instance != null)
-                    Destroy(instance);
-
                 if (createdGrid && grid != null && !grid.HasCells)
                     CleanupGridIfEmpty(grid);
 
                 throw;
             }
+
+            foreach (var existing in replaced)
+                RemoveInternal(existing, cleanupGrid: false, notifyChanged: false);
+
+            try
+            {
+                grid.Register(placement.Key, piece, slots, columns);
+            }
+            catch
+            {
+                Destroy(instance);
+                if (createdGrid && grid != null && !grid.HasCells)
+                    CleanupGridIfEmpty(grid);
+
+                throw;
+            }
+
+            Events?.RaisePlaced(definition, material, placement.Position);
+            OnChanged?.Invoke();
+            return piece;
 
             Events?.RaisePlaced(definition, material, placement.Position);
             OnChanged?.Invoke();
