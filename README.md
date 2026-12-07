@@ -77,7 +77,8 @@ Useful public operations:
 | `SetMode(BuildMode.Destroy)` | Enter removal mode |
 | `TryDestroy()` | Remove the current destroy target |
 | `SetEnabled(bool)` | Enable or disable building input |
-| `ClearPreview()` | Clear the preview when the ray hits nothing |
+| `TryTick(Ray, Vector3)` | Resolve the current target and update the preview |
+| `ClearPreview()` | Manually clear the preview when needed |
 
 Use `BuildPlanner` as the public entry point. Let `BuildService` own grid creation and piece lifecycle; avoid editing `BuildGrid.Occupied` or `SlotIndex` directly.
 
